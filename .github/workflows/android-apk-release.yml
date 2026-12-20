@@ -13,7 +13,7 @@ on:
       app_url:
         description: 'Live LeafGrid HTTPS URL for camera + DINOv2 backend'
         required: true
-        default: 'https://ais-pre-nfy5sjpi2afvo4yxdsdjhf-225469868336.asia-southeast1.run.app'
+        default: 'https://leafgrid-5apa.onrender.com'
 
 permissions:
   contents: write
@@ -53,7 +53,7 @@ jobs:
 
       - name: Configure Capacitor Android wrapper
         env:
-          TARGET_APP_URL: ${{ inputs.app_url || vars.LEAFGRID_APP_URL || 'https://ais-pre-nfy5sjpi2afvo4yxdsdjhf-225469868336.asia-southeast1.run.app' }}
+          TARGET_APP_URL: ${{ inputs.app_url || vars.LEAFGRID_APP_URL || 'https://leafgrid-5apa.onrender.com' }}
         run: |
           npm install --no-save --legacy-peer-deps @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           node -e "
