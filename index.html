@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script>
+      window.addEventListener('error', function (e) {
+        if (e && typeof e.filename === 'string' && e.filename.indexOf('chrome-extension://') === 0) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      }, true);
+    </script>
+    <title>LeafGrid — Crop Doctor, Leaf Pathology &amp; Field Dataset</title>
+    <meta name="description" content="Self-hosted crop doctor, instant plant disease treatment advisories, NPK fertilizer & spray weather tools, and multi-crop leaf pathology dataset builder." />
+    <meta property="og:title" content="LeafGrid — Crop Doctor, Leaf Pathology &amp; Field Dataset" />
+    <meta property="og:description" content="Self-hosted crop doctor, instant plant disease treatment advisories, NPK fertilizer & spray weather tools, and multi-crop leaf pathology dataset builder." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0158DA" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="LeafGrid" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

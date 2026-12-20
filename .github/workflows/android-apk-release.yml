@@ -1,0 +1,113 @@
+name: Build & Publish Android APK Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag name (e.g. v2.1.0)'
+        required: true
+        default: 'v2.1.0'
+      app_url:
+        description: 'Live LeafGrid HTTPS URL for camera + DINOv2 backend'
+        required: true
+        default: 'https://ais-pre-nfy5sjpi2afvo4yxdsdjhf-225469868336.asia-southeast1.run.app'
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies & build web bundle
+        run: |
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npm run build
+
+      - name: Configure Capacitor Android wrapper
+        env:
+          TARGET_APP_URL: ${{ inputs.app_url || vars.LEAFGRID_APP_URL || 'https://ais-pre-nfy5sjpi2afvo4yxdsdjhf-225469868336.asia-southeast1.run.app' }}
+        run: |
+          npm install --no-save --legacy-peer-deps @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          node -e "
+            const fs = require('fs');
+            const cfg = {
+              appId: 'app.leafgrid.cropdoctor',
+              appName: 'LeafGrid',
+              webDir: 'dist',
+              server: {
+                url: process.env.TARGET_APP_URL,
+                cleartext: false
+              },
+              android: {
+                allowMixedContent: false
+              }
+            };
+            fs.writeFileSync('capacitor.config.json', JSON.stringify(cfg, null, 2));
+          "
+          npx cap add android
+          # Add Android camera permission so live leaf scanning works seamlessly
+          node -e "
+            const fs = require('fs');
+            const p = 'android/app/src/main/AndroidManifest.xml';
+            let xml = fs.readFileSync(p, 'utf8');
+            if (!xml.includes('android.permission.CAMERA')) {
+              xml = xml.replace(
+                '<uses-permission android:name=\"android.permission.INTERNET\" />',
+                '<uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.CAMERA\" />\n    <uses-feature android:name=\"android.hardware.camera\" android:required=\"false\" />'
+              );
+              fs.writeFileSync(p, xml);
+            }
+          "
+          npx cap sync android
+
+      - name: Build Android APK (Debug, direct-install ready)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Determine release tag & rename APK
+        id: meta
+        run: |
+          TAG="${{ inputs.release_tag || github.ref_name }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          APK_NAME="LeafGrid-${TAG}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
+          echo "apk=$APK_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Publish APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "LeafGrid Android APK (${{ steps.meta.outputs.tag }})"
+          body: |
+            Direct-install Android APK for **LeafGrid — Crop Doctor & Leaf Pathology**.
+
+            ### How to install on your phone
+            1. Tap **`${{ steps.meta.outputs.apk }}`** below to download it (no GitHub account or tester app required).
+            2. Open the downloaded file on Android and allow **"Install unknown apps"** when prompted.
+            3. Open **LeafGrid** and grant Camera permission to scan leaves directly in the field.
+          files: ${{ steps.meta.outputs.apk }}
+          draft: false
+          prerelease: false
